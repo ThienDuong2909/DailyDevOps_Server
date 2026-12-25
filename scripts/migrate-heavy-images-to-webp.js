@@ -79,46 +79,56 @@ function parseArgs(argv) {
     return args;
 }
 
-function getWranglerBin() {
-    const localCmd = path.join(
-        SERVER_ROOT,
-        'node_modules',
-        '.bin',
-        process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler'
-    );
-    return fs.existsSync(localCmd) ? localCmd : 'wrangler';
+function execWrangler(wranglerArgs, opts = {}) {
+    const localJs = path.join(SERVER_ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+    if (fs.existsSync(localJs)) {
+        return execFileSync(process.execPath, [localJs, ...wranglerArgs], {
+            cwd: SERVER_ROOT,
+            encoding: 'utf8',
+            stdio: opts.stdio || ['ignore', 'pipe', 'pipe'],
+            shell: false,
+            maxBuffer: 50 * 1024 * 1024,
+        });
+    }
+    return execFileSync('wrangler', wranglerArgs, {
+        cwd: SERVER_ROOT,
+        encoding: 'utf8',
+        stdio: opts.stdio || ['ignore', 'pipe', 'pipe'],
+        shell: process.platform === 'win32',
+        maxBuffer: 50 * 1024 * 1024,
+    });
 }
 
 function checkWranglerAuth() {
     try {
-        const out = execFileSync(getWranglerBin(), ['whoami'], {
-            cwd: SERVER_ROOT,
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-            shell: process.platform === 'win32',
-        });
+        const out = execWrangler(['whoami']);
         const authenticated = !/not authenticated/i.test(out);
-        return { authenticated, message: out.trim().split(/\r?\n/).slice(0, 6).join(' | ') };
-    } catch (err) {
-        const combined = `${err.stdout || ''}\n${err.stderr || ''}`.trim();
+        const method = !authenticated
+            ? 'none'
+            : /OAuth Token/i.test(out)
+                ? 'oauth'
+                : /API Token/i.test(out)
+                    ? 'api-token'
+                    : 'authenticated';
+        return { authenticated, method };
+    } catch {
         return {
             authenticated: false,
-            message: combined.split(/\r?\n/).slice(0, 6).join(' | ') || err.message,
+            method: 'none',
         };
     }
 }
 
 function runD1Select(sql) {
-    const raw = execFileSync(
-        getWranglerBin(),
-        ['d1', 'execute', DEFAULT_DB_NAME, '--remote', '--json', '--command', sql],
-        {
-            cwd: SERVER_ROOT,
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-            shell: process.platform === 'win32',
-        }
-    );
+    const raw = execWrangler([
+        'd1',
+        'execute',
+        DEFAULT_DB_NAME,
+        '--remote',
+        '--json',
+        '--command',
+        sql,
+    ]);
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) && parsed[0]?.results ? parsed[0].results : [];
 }
@@ -142,17 +152,45 @@ function extractMediaKeyFromUrl(urlStr) {
 
 function extractImgUrlsFromHtml(html) {
     if (!html || typeof html !== 'string') return [];
-    const urls = new Set();
+    const counts = new Map();
+    const add = (url) => {
+        if (!url) return;
+        counts.set(url, (counts.get(url) || 0) + 1);
+    };
+
     const imgRegex = /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
     let m;
     while ((m = imgRegex.exec(html)) !== null) {
-        if (m[1]) urls.add(m[1]);
+        add(m[1]);
     }
     const mdImgRegex = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
     while ((m = mdImgRegex.exec(html)) !== null) {
-        if (m[1]) urls.add(m[1]);
+        add(m[1]);
     }
-    return [...urls];
+    return [...counts.entries()].map(([url, count]) => ({ url, count }));
+}
+
+function extractMediaUrlsFromText(text) {
+    if (!text || typeof text !== 'string') return [];
+    const counts = new Map();
+    const mediaUrlRegex = /(?:https?:\/\/[^\s"'<>\\)]+)?\/api\/v1\/media\/object\?key=[^\s"'<>\\)]+/gi;
+    let m;
+    while ((m = mediaUrlRegex.exec(text)) !== null) {
+        const raw = m[0];
+        counts.set(raw, (counts.get(raw) || 0) + 1);
+    }
+    return [...counts.entries()].map(([url, count]) => ({ url, count }));
+}
+
+function countExactOccurrences(haystack, needle) {
+    if (!haystack || !needle || typeof haystack !== 'string') return 0;
+    let count = 0;
+    let pos = 0;
+    while ((pos = haystack.indexOf(needle, pos)) !== -1) {
+        count += 1;
+        pos += needle.length;
+    }
+    return count;
 }
 
 function buildNewWebpKey(oldKey, maxWidth) {
@@ -178,17 +216,28 @@ async function fetchJson(url) {
 
 async function collectReferencesFromD1() {
     const posts = runD1Select(
-        'SELECT id, slug, status, featured_image, content_html, content FROM posts'
+        'SELECT id, slug, status, featured_image, content, content_html, content_json FROM posts'
     );
     const translations = runD1Select(
-        'SELECT id, post_id, locale, slug, status, featured_image, og_image, content_html, content FROM post_translations'
+        'SELECT id, post_id, locale, slug, status, featured_image, og_image, content, content_html, content_json FROM post_translations'
     );
     const seoSettings = runD1Select(
-        'SELECT id, post_id, page_type, og_image FROM seo_settings WHERE og_image IS NOT NULL'
+        'SELECT id, post_id, page_type, og_image FROM seo_settings'
     );
+    const users = runD1Select(
+        "SELECT id, role, avatar FROM users WHERE avatar IS NOT NULL AND avatar != ''"
+    );
+
+    const statusCounts = {
+        posts: {},
+        post_translations: {},
+    };
 
     const refs = [];
     for (const p of posts) {
+        statusCounts.posts[p.status || 'UNKNOWN'] =
+            (statusCounts.posts[p.status || 'UNKNOWN'] || 0) + 1;
+
         if (p.featured_image) {
             refs.push({
                 table: 'posts',
@@ -199,23 +248,36 @@ async function collectReferencesFromD1() {
                 status: p.status,
                 kind: 'featured',
                 rawUrl: p.featured_image,
+                occurrenceCount: 1,
             });
         }
-        for (const imgUrl of extractImgUrlsFromHtml(p.content_html || p.content || '')) {
-            refs.push({
-                table: 'posts',
-                column: p.content_html ? 'content_html' : 'content',
-                rowId: p.id,
-                slug: p.slug,
-                locale: 'vi',
-                status: p.status,
-                kind: 'inline',
-                rawUrl: imgUrl,
-            });
+        for (const col of ['content', 'content_html', 'content_json']) {
+            const val = p[col];
+            if (!val) continue;
+            const found =
+                col === 'content_json'
+                    ? extractMediaUrlsFromText(val)
+                    : extractImgUrlsFromHtml(val);
+            for (const item of found) {
+                refs.push({
+                    table: 'posts',
+                    column: col,
+                    rowId: p.id,
+                    slug: p.slug,
+                    locale: 'vi',
+                    status: p.status,
+                    kind: 'inline',
+                    rawUrl: item.url,
+                    occurrenceCount: Math.max(1, countExactOccurrences(val, item.url)),
+                });
+            }
         }
     }
 
     for (const t of translations) {
+        statusCounts.post_translations[t.status || 'UNKNOWN'] =
+            (statusCounts.post_translations[t.status || 'UNKNOWN'] || 0) + 1;
+
         if (t.featured_image) {
             refs.push({
                 table: 'post_translations',
@@ -227,6 +289,7 @@ async function collectReferencesFromD1() {
                 status: t.status,
                 kind: 'featured',
                 rawUrl: t.featured_image,
+                occurrenceCount: 1,
             });
         }
         if (t.og_image) {
@@ -240,20 +303,30 @@ async function collectReferencesFromD1() {
                 status: t.status,
                 kind: 'og',
                 rawUrl: t.og_image,
+                occurrenceCount: 1,
             });
         }
-        for (const imgUrl of extractImgUrlsFromHtml(t.content_html || t.content || '')) {
-            refs.push({
-                table: 'post_translations',
-                column: t.content_html ? 'content_html' : 'content',
-                rowId: t.id,
-                postId: t.post_id,
-                slug: t.slug,
-                locale: t.locale,
-                status: t.status,
-                kind: 'inline',
-                rawUrl: imgUrl,
-            });
+        for (const col of ['content', 'content_html', 'content_json']) {
+            const val = t[col];
+            if (!val) continue;
+            const found =
+                col === 'content_json'
+                    ? extractMediaUrlsFromText(val)
+                    : extractImgUrlsFromHtml(val);
+            for (const item of found) {
+                refs.push({
+                    table: 'post_translations',
+                    column: col,
+                    rowId: t.id,
+                    postId: t.post_id,
+                    slug: t.slug,
+                    locale: t.locale,
+                    status: t.status,
+                    kind: 'inline',
+                    rawUrl: item.url,
+                    occurrenceCount: Math.max(1, countExactOccurrences(val, item.url)),
+                });
+            }
         }
     }
 
@@ -269,6 +342,24 @@ async function collectReferencesFromD1() {
                 status: 'ACTIVE',
                 kind: 'og',
                 rawUrl: s.og_image,
+                occurrenceCount: 1,
+            });
+        }
+    }
+
+    for (const u of users) {
+        if (u.avatar) {
+            refs.push({
+                table: 'users',
+                column: 'avatar',
+                rowId: u.id,
+                postId: null,
+                slug: `user:${u.role}`,
+                locale: 'global',
+                status: 'ACTIVE',
+                kind: 'avatar',
+                rawUrl: u.avatar,
+                occurrenceCount: 1,
             });
         }
     }
@@ -279,6 +370,8 @@ async function collectReferencesFromD1() {
             postsScanned: posts.length,
             translationsScanned: translations.length,
             seoSettingsScanned: seoSettings.length,
+            usersWithAvatarScanned: users.length,
+            statusCounts,
         },
         refs,
     };
@@ -344,7 +437,7 @@ async function collectReferencesFromPublicApi(apiBase) {
             }
 
             const htmlImgs = extractImgUrlsFromHtml(post.contentHtml || post.content || '');
-            for (const imgUrl of htmlImgs) {
+            for (const item of htmlImgs) {
                 refs.push({
                     table,
                     column: post.contentHtml ? 'content_html' : 'content',
@@ -354,7 +447,8 @@ async function collectReferencesFromPublicApi(apiBase) {
                     locale,
                     status: post.status || 'PUBLISHED',
                     kind: 'inline',
-                    rawUrl: imgUrl,
+                    rawUrl: item.url,
+                    occurrenceCount: item.count,
                 });
             }
         }
@@ -432,32 +526,32 @@ function renderMarkdownReport(manifest) {
     lines.push(
         '## 1. Tổng quan quét dữ liệu',
         '',
-        `- Bài viết/bản dịch đã quét: \`${manifest.summary.postsScanned}\` (\`vi\`) + \`${manifest.summary.translationsScanned}\` (\`en\`)`,
+        `- Bài viết/bản dịch đã quét: \`${manifest.summary.postsScanned}\` (\`posts\`) + \`${manifest.summary.translationsScanned}\` (\`post_translations\`) + \`${manifest.summary.seoSettingsScanned || 0}\` (\`seo_settings\`)${typeof manifest.summary.usersWithAvatarScanned === 'number' ? ` + \`${manifest.summary.usersWithAvatarScanned}\` (\`users.avatar\`)` : ''}`,
         `- Tổng số ảnh R2 duy nhất được tham chiếu: \`${manifest.summary.uniqueImagesInspected}\``,
         `- Tổng số ảnh vượt ngưỡng cần migrate: **\`${manifest.summary.candidatesCount}\`**`,
         `- Tổng dung lượng gốc (candidates): **${formatKB(manifest.summary.totalOriginalBytes)}**`,
         `- Tổng dung lượng WebP sau convert thử local: **${formatKB(manifest.summary.totalWebpBytes)}**`,
         `- Dự kiến tiết kiệm: **${formatKB(manifest.summary.totalSavedBytes)} (${manifest.summary.totalSavedPercent}%)**`,
-        `- Tổng số tham chiếu DB (table/column/row) dự kiến cập nhật: **\`${manifest.summary.totalDbReferencesAffected}\`**`,
+        `- Tổng số tham chiếu DB (table/column/row) dự kiến cập nhật: **\`${manifest.summary.totalDbReferencesAffected}\`** (trên **\`${manifest.summary.distinctDbRowsAffected}\`** dòng DB duy nhất, tổng **\`${manifest.summary.totalUrlOccurrences}\`** lần xuất hiện URL)`,
         '',
         '## 2. Danh sách ảnh cần migrate (Candidates)',
         '',
-        '| # | Kind | Slug / Nơi tham chiếu | Old Size | Real Format & Dims | Local WebP Test (<=1600px, q85) | Tiết kiệm | Proposed `newKey` |',
-        '| --- | --- | --- | ---: | --- | ---: | ---: | --- |'
+        '| # | Kind | Slug / Nơi tham chiếu | Old Size | Real Format & Dims | Local WebP Test (<=1600px, q85) | Tiết kiệm | Proposed `newKey` | `newKey` R2 status |',
+        '| --- | --- | --- | ---: | --- | ---: | ---: | --- | --- |'
     );
 
     manifest.candidates.forEach((c, idx) => {
         const refSummary = c.references
-            .map((r) => `${r.table}.${r.column} (${r.locale}:${r.slug || r.rowId})`)
+            .map((r) => `${r.table}.${r.column} (${r.locale}:${r.slug || r.rowId}, ×${r.occurrenceCount || 1})`)
             .join('<br>');
         lines.push(
-            `| ${idx + 1} | \`${c.kinds.join(', ')}\` | ${refSummary} | **${formatKB(c.originalBytes)}** | \`${c.realFormat}\` (${c.headerContentType}) · \`${c.originalWidth}×${c.originalHeight}\` | **${formatKB(c.webpBytes)}** (\`${c.webpWidth}×${c.webpHeight}\`) | **−${c.savedPercent}%** | \`${c.newKey}\` |`
+            `| ${idx + 1} | \`${c.kinds.join(', ')}\` | ${refSummary} | **${formatKB(c.originalBytes)}** | \`${c.realFormat}\` (${c.headerContentType}) · \`${c.originalWidth}×${c.originalHeight}\` | **${formatKB(c.webpBytes)}** (\`${c.webpWidth}×${c.webpHeight}\`) | **−${c.savedPercent}%** | \`${c.newKey}\` | \`${c.newKeyExistsOnR2 ? 'CONFLICT_EXISTS' : 'AVAILABLE'}\` |`
         );
     });
 
     lines.push(
         '',
-        '## 3. Chi tiết ánh xạ Rollback (`oldUrl` ↔ `newUrl`)',
+        '## 3. Chi tiết ánh xạ Rollback (`newUrl` → `oldUrl`)',
         ''
     );
 
@@ -465,13 +559,14 @@ function renderMarkdownReport(manifest) {
         lines.push(
             `### \`${c.oldKey}\``,
             `- **oldUrl:** \`${c.oldUrl}\``,
-            `- **newKey:** \`${c.newKey}\``,
+            `- **newKey:** \`${c.newKey}\` (\`${c.newKeyExistsOnR2 ? 'CONFLICT_EXISTS' : 'AVAILABLE'}\`)`,
             `- **newUrl:** \`${c.newUrl}\``,
-            `- **Các dòng DB bị ảnh hưởng (${c.references.length}):**`
+            `- **Tổng số lần xuất hiện \`oldUrl\`:** \`${c.totalOccurrences}\``,
+            `- **Các cột/dòng DB bị ảnh hưởng (${c.references.length}):**`
         );
         for (const r of c.references) {
             lines.push(
-                `  - \`${r.table}.${r.column}\` · rowId=\`${r.rowId}\` · locale=\`${r.locale}\` · slug=\`${r.slug || ''}\` · kind=\`${r.kind}\``
+                `  - \`${r.table}.${r.column}\` · rowId=\`${r.rowId}\` · status=\`${r.status}\` · locale=\`${r.locale}\` · slug=\`${r.slug || ''}\` · kind=\`${r.kind}\` · occurrences=\`${r.occurrenceCount || 1}\``
             );
         }
         lines.push('');
@@ -546,7 +641,8 @@ async function runDryRun(args) {
                 r.column === ref.column &&
                 r.rowId === ref.rowId &&
                 r.locale === ref.locale &&
-                r.kind === ref.kind
+                r.kind === ref.kind &&
+                r.rawUrl === ref.rawUrl
         );
         if (!dup) {
             entry.references.push(ref);
@@ -576,7 +672,10 @@ async function runDryRun(args) {
             const buf = Buffer.from(await res.arrayBuffer());
             const headerContentType = res.headers.get('content-type') || 'unknown';
             const kinds = [...new Set(entry.references.map((r) => r.kind))];
-            const isFeaturedOrOg = kinds.includes('featured') || kinds.includes('og');
+            const isFeaturedOrOg =
+                kinds.includes('featured') ||
+                kinds.includes('og') ||
+                kinds.includes('avatar');
             const threshold = isFeaturedOrOg
                 ? args.featuredThresholdBytes
                 : args.inlineThresholdBytes;
@@ -620,9 +719,37 @@ async function runDryRun(args) {
             const savedPercent =
                 buf.length > 0 ? Number(((savedBytes / buf.length) * 100).toFixed(1)) : 0;
 
+            // Read-only check: verify newKey does not already exist on R2 (via media endpoint HEAD)
+            const newKeyCheckRes = await fetch(
+                `${args.apiBase}/api/v1/media/object?key=${encodeURIComponent(newKey)}`,
+                {
+                    method: 'HEAD',
+                    headers: { 'User-Agent': 'DailyDevOps-Image-Migration-DryRun/1.0' },
+                }
+            );
+            const newKeyExistsOnR2 = newKeyCheckRes.status !== 404;
+
+            const normalizedRefs = entry.references.map((r) => ({
+                table: r.table,
+                column: r.column,
+                rowId: r.rowId,
+                postId: r.postId || r.rowId,
+                slug: r.slug || null,
+                locale: r.locale,
+                status: r.status,
+                kind: r.kind,
+                rawUrl: r.rawUrl,
+                occurrenceCount: r.occurrenceCount || 1,
+            }));
+            const totalOccurrences = normalizedRefs.reduce(
+                (acc, r) => acc + (r.occurrenceCount || 1),
+                0
+            );
+
             candidates.push({
                 oldKey,
                 newKey,
+                newKeyExistsOnR2,
                 oldUrl,
                 newUrl,
                 oldRelativeUrl: `/api/v1/media/object?key=${encodeURIComponent(oldKey)}`,
@@ -638,17 +765,8 @@ async function runDryRun(args) {
                 webpHeight: conversion.webpHeight,
                 savedBytes,
                 savedPercent,
-                references: entry.references.map((r) => ({
-                    table: r.table,
-                    column: r.column,
-                    rowId: r.rowId,
-                    postId: r.postId || r.rowId,
-                    slug: r.slug || null,
-                    locale: r.locale,
-                    status: r.status,
-                    kind: r.kind,
-                    rawUrl: r.rawUrl,
-                })),
+                totalOccurrences,
+                references: normalizedRefs,
             });
         }
     } finally {
@@ -668,9 +786,24 @@ async function runDryRun(args) {
         (acc, c) => acc + c.references.length,
         0
     );
+    const totalUrlOccurrences = candidates.reduce(
+        (acc, c) => acc + (c.totalOccurrences || 0),
+        0
+    );
+    const distinctRows = new Set();
+    for (const c of candidates) {
+        for (const r of c.references) {
+            distinctRows.add(`${r.table}:${r.rowId}`);
+        }
+    }
+    const rollbackMap = {};
+    for (const c of candidates) {
+        rollbackMap[c.newUrl] = c.oldUrl;
+        rollbackMap[c.newRelativeUrl] = c.oldRelativeUrl;
+    }
 
     const manifest = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: new Date().toISOString(),
         mode: 'dry-run',
         dataSource: collected.source,
@@ -693,6 +826,8 @@ async function runDryRun(args) {
             totalSavedBytes,
             totalSavedPercent,
             totalDbReferencesAffected,
+            distinctDbRowsAffected: distinctRows.size,
+            totalUrlOccurrences,
         },
         skippedSummary: {
             featuredBelowThreshold,
@@ -701,6 +836,7 @@ async function runDryRun(args) {
             maxSkippedInlineBytes,
             nonR2OrGif,
         },
+        rollbackMap,
         candidates,
         skipped,
     };
@@ -751,24 +887,57 @@ async function runApply(args) {
     }
 
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dailydevops-img-apply-'));
+    const uploadedNewKeys = [];
+    const verifiedUploads = [];
+    const completedDbUpdates = [];
+
     try {
-        for (const item of manifest.candidates || []) {
+        const candidates = manifest.candidates || [];
+        if (candidates.length === 0) {
+            console.log('[apply] Manifest has 0 candidates. Nothing to apply.');
+            return;
+        }
+
+        // ============================================================
+        // STAGE 1 (R2 ONLY): Convert, upload ALL newKeys, verify 100%
+        // ZERO D1 writes happen in this stage.
+        // ============================================================
+        console.log(`[apply] Stage 1/2: Converting, uploading, and verifying ${candidates.length} R2 WebP objects (no D1 writes yet)...`);
+        let idx = 0;
+        for (const item of candidates) {
+            idx += 1;
             if (item.newKey === item.oldKey) {
                 throw new Error(`Safety violation: newKey equals oldKey (${item.oldKey})`);
             }
+            const preCheckRes = await fetch(
+                `${args.apiBase}/api/v1/media/object?key=${encodeURIComponent(item.newKey)}`,
+                { method: 'HEAD' }
+            );
+            if (preCheckRes.status !== 404) {
+                throw new Error(
+                    `Collision detected: newKey already exists on R2 (${item.newKey}, HTTP ${preCheckRes.status}). Uploaded so far: ${JSON.stringify(uploadedNewKeys)}`
+                );
+            }
+
             const fetchUrl = `${args.apiBase}/api/v1/media/object?key=${encodeURIComponent(item.oldKey)}`;
             const res = await fetch(fetchUrl);
             if (!res.ok) {
-                throw new Error(`Failed to download ${item.oldKey}: HTTP ${res.status}`);
+                throw new Error(
+                    `Failed to download ${item.oldKey}: HTTP ${res.status}. Uploaded so far: ${JSON.stringify(uploadedNewKeys)}`
+                );
             }
-            const inFile = path.join(tempDir, 'src.bin');
-            const outFile = path.join(tempDir, 'out.webp');
+            const inFile = path.join(tempDir, `src-${idx}.bin`);
+            const outFile = path.join(tempDir, `out-${idx}.webp`);
             fs.writeFileSync(inFile, Buffer.from(await res.arrayBuffer()));
-            inspectAndTestConvertWithPython(inFile, outFile, args.maxWidth, args.quality);
+            const localConv = inspectAndTestConvertWithPython(
+                inFile,
+                outFile,
+                args.maxWidth,
+                args.quality
+            );
 
-            // 1. Upload NEW key to R2 (never overwrite oldKey)
-            execFileSync(
-                getWranglerBin(),
+            // Upload NEW key to R2 (never overwrite or delete oldKey)
+            execWrangler(
                 [
                     'r2',
                     'object',
@@ -782,18 +951,80 @@ async function runApply(args) {
                     'public, max-age=31536000, immutable',
                     '--remote',
                 ],
-                { cwd: SERVER_ROOT, stdio: 'inherit', shell: process.platform === 'win32' }
+                { stdio: 'inherit' }
+            );
+            uploadedNewKeys.push(item.newKey);
+
+            // Verify newly uploaded object via live media endpoint: 200, image/webp, exact bytes & pixels
+            const verifyUrl = `${args.apiBase}/api/v1/media/object?key=${encodeURIComponent(item.newKey)}`;
+            const verifyRes = await fetch(verifyUrl, {
+                headers: { 'User-Agent': 'DailyDevOps-Image-Migration-Verify/1.0' },
+            });
+            const verifyCt = (verifyRes.headers.get('content-type') || '').toLowerCase();
+            const verifyCc = verifyRes.headers.get('cache-control') || '';
+            if (!verifyRes.ok || !verifyCt.includes('image/webp')) {
+                throw new Error(
+                    `Uploaded R2 object verification failed (HTTP ${verifyRes.status}, content-type=${verifyCt}) for ${verifyUrl}. Uploaded so far: ${JSON.stringify(uploadedNewKeys)}`
+                );
+            }
+            const verifyBuf = Buffer.from(await verifyRes.arrayBuffer());
+            const verifyFile = path.join(tempDir, `verify-${idx}.webp`);
+            fs.writeFileSync(verifyFile, verifyBuf);
+            const verifyInspect = inspectAndTestConvertWithPython(
+                verifyFile,
+                path.join(tempDir, `verify-noop-${idx}.webp`),
+                args.maxWidth,
+                args.quality
             );
 
-            // 2. Verify newly uploaded object returns HTTP 200 before mutating D1
-            const verifyUrl = `${args.apiBase}/api/v1/media/object?key=${encodeURIComponent(item.newKey)}`;
-            const verifyRes = await fetch(verifyUrl);
-            if (!verifyRes.ok) {
-                throw new Error(`Uploaded R2 object verification failed (${verifyRes.status}): ${verifyUrl}`);
+            if (verifyBuf.length !== localConv.webpBytes) {
+                throw new Error(
+                    `Byte length mismatch after R2 upload for ${item.newKey}: got ${verifyBuf.length}, expected ${localConv.webpBytes}. Uploaded so far: ${JSON.stringify(uploadedNewKeys)}`
+                );
+            }
+            if (
+                verifyInspect.origFormat !== 'WEBP' ||
+                verifyInspect.origWidth !== item.webpWidth ||
+                verifyInspect.origHeight !== item.webpHeight
+            ) {
+                throw new Error(
+                    `Image decode/pixel mismatch for ${item.newKey}: got ${verifyInspect.origFormat} ${verifyInspect.origWidth}x${verifyInspect.origHeight}, expected WEBP ${item.webpWidth}x${item.webpHeight}. Uploaded so far: ${JSON.stringify(uploadedNewKeys)}`
+                );
             }
 
-            // 3. Update D1 rows listed in manifest (never deletes oldKey on R2)
+            verifiedUploads.push({
+                newKey: item.newKey,
+                verifyUrl,
+                status: verifyRes.status,
+                contentType: verifyCt,
+                cacheControl: verifyCc,
+                bytes: verifyBuf.length,
+                width: verifyInspect.origWidth,
+                height: verifyInspect.origHeight,
+            });
+            console.log(
+                `[apply] Verified (${idx}/${candidates.length}): ${item.newKey} -> HTTP ${verifyRes.status}, ${verifyCt}, ${formatKB(verifyBuf.length)}, ${verifyInspect.origWidth}x${verifyInspect.origHeight}`
+            );
+        }
+
+        console.log(`[apply] All ${verifiedUploads.length}/${candidates.length} R2 objects uploaded and verified OK.`);
+
+        // ============================================================
+        // STAGE 2 (D1 ONLY): Update 11 columns across 4 rows, then bump cache
+        // ============================================================
+        console.log('[apply] Stage 2/2: Updating D1 rows from manifest...');
+        const beforeCacheRows = runD1Select(
+            "SELECT key, value, updated_at FROM system_settings WHERE key = 'edge_cache_version'"
+        );
+        const beforeCacheVersion = beforeCacheRows[0]?.value ?? null;
+        console.log(`[apply] edge_cache_version BEFORE: ${beforeCacheVersion === null ? '(not set)' : beforeCacheVersion}`);
+
+        const allowedTables = new Set(['posts', 'post_translations', 'seo_settings', 'users']);
+        for (const item of candidates) {
             for (const ref of item.references || []) {
+                if (!allowedTables.has(ref.table)) {
+                    throw new Error(`Refusing to update disallowed table: ${ref.table}`);
+                }
                 const escapedOld = ref.rawUrl.replace(/'/g, "''");
                 const replacementUrl = ref.rawUrl.startsWith('http')
                     ? item.newUrl
@@ -806,29 +1037,44 @@ async function runApply(args) {
                         ? `UPDATE ${ref.table} SET ${ref.column} = REPLACE(${ref.column}, '${escapedOld}', '${escapedNew}') WHERE id = '${escapedId}';`
                         : `UPDATE ${ref.table} SET ${ref.column} = '${escapedNew}' WHERE id = '${escapedId}' AND ${ref.column} = '${escapedOld}';`;
 
-                execFileSync(
-                    getWranglerBin(),
-                    ['d1', 'execute', DEFAULT_DB_NAME, '--remote', '--command', sql],
-                    { cwd: SERVER_ROOT, stdio: 'inherit', shell: process.platform === 'win32' }
-                );
+                try {
+                    execWrangler(
+                        ['d1', 'execute', DEFAULT_DB_NAME, '--remote', '--command', sql],
+                        { stdio: 'inherit' }
+                    );
+                } catch (dbErr) {
+                    console.error(
+                        `[apply][DB_ERROR] Failed on ${ref.table}.${ref.column} (rowId=${ref.rowId}). Completed DB updates before failure: ${JSON.stringify(completedDbUpdates)}`
+                    );
+                    throw dbErr;
+                }
+                completedDbUpdates.push({
+                    table: ref.table,
+                    column: ref.column,
+                    rowId: ref.rowId,
+                    slug: ref.slug,
+                    oldUrl: ref.rawUrl,
+                    newUrl: replacementUrl,
+                });
             }
         }
 
-        // 4. Bump edge_cache_version so CDN serves updated URLs immediately
+        // Bump edge_cache_version once after all D1 updates succeed
         const nextVersion = `v${Date.now()}`;
-        execFileSync(
-            getWranglerBin(),
+        execWrangler(
             [
                 'd1',
                 'execute',
                 DEFAULT_DB_NAME,
                 '--remote',
                 '--command',
-                `INSERT INTO system_settings (id, key, value, "group", updatedAt) VALUES ('edge_cache_version', 'edge_cache_version', '${nextVersion}', 'system', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = '${nextVersion}', updatedAt = datetime('now');`,
+                `INSERT INTO system_settings (id, key, value, "group", updated_at) VALUES ('edge_cache_version', 'edge_cache_version', '${nextVersion}', 'system', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = '${nextVersion}', updated_at = datetime('now');`,
             ],
-            { cwd: SERVER_ROOT, stdio: 'inherit', shell: process.platform === 'win32' }
+            { stdio: 'inherit' }
         );
-        console.log(`[apply] Migration completed and edge_cache_version bumped to ${nextVersion}.`);
+        console.log(
+            `[apply] Completed ${completedDbUpdates.length} D1 column updates. edge_cache_version: ${beforeCacheVersion === null ? '(not set)' : beforeCacheVersion} -> ${nextVersion}`
+        );
     } finally {
         fs.rmSync(tempDir, { recursive: true, force: true });
     }
