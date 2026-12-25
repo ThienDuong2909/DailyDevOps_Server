@@ -65,7 +65,9 @@ router.get(
     '/slug/:slug',
     validate(queryPostSchema, 'query'),
     asyncHandler(async (req, res) => {
-        const post = await postsService.findBySlug(req.params.slug, req.query.locale);
+        const post = await postsService.findBySlug(req.params.slug, req.query.locale, {
+            includeFull: req.query.include === 'full',
+        });
         return sendOk(res, {
             data: post,
         });

@@ -26,6 +26,7 @@ const {
     stringifyJsonField,
     serializePost,
     serializePosts,
+    serializePublicPostDetail,
     serializeVersion,
     serializeVersions,
 } = require('./posts.helpers');
@@ -264,7 +265,7 @@ class PostsService {
     /**
      * Find post by slug (for public view)
      */
-    async findBySlug(slug, locale = DEFAULT_LOCALE) {
+    async findBySlug(slug, locale = DEFAULT_LOCALE, options = {}) {
         const resolvedLocale = normalizeLocale(locale);
         let post = null;
 
@@ -353,7 +354,7 @@ class PostsService {
             throw new NotFoundError('Post not found');
         }
 
-        return serializePosts([post], resolvedLocale)[0];
+        return serializePublicPostDetail(post, resolvedLocale, options);
     }
 
     /**
