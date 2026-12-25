@@ -1,0 +1,707 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-25T15:42:39.003Z",
+  "mode": "dry-run",
+  "dataSource": "public-api",
+  "wranglerAuth": {
+    "authenticated": false,
+    "message": "⛅️ wrangler 4.158.0 (update available 4.177.0) | ─────────────────────────────────────────────── | Getting User settings... | You are not authenticated. Please run `wrangler login`. | To deploy without logging in, run a command like `wrangler deploy --temporary` to use a temporary preview account."
+  },
+  "config": {
+    "dbName": "devopsdaily-db",
+    "bucketName": "devopsdaily-media",
+    "apiBase": "https://api.dailydevops.blog",
+    "maxWidth": 1600,
+    "quality": 85,
+    "featuredThresholdBytes": 204800,
+    "inlineThresholdBytes": 307200
+  },
+  "summary": {
+    "postsScanned": 14,
+    "translationsScanned": 14,
+    "seoSettingsScanned": 0,
+    "uniqueLocaleSlugs": 28,
+    "uniqueImagesInspected": 58,
+    "candidatesCount": 4,
+    "totalOriginalBytes": 6561206,
+    "totalWebpBytes": 384896,
+    "totalSavedBytes": 6176310,
+    "totalSavedPercent": 94.1,
+    "totalDbReferencesAffected": 8
+  },
+  "skippedSummary": {
+    "featuredBelowThreshold": 12,
+    "maxSkippedFeaturedBytes": 64991,
+    "inlineBelowThreshold": 41,
+    "maxSkippedInlineBytes": 164224,
+    "nonR2OrGif": 2
+  },
+  "candidates": [
+    {
+      "oldKey": "media/posts/2026-04-12/gemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef.png",
+      "newKey": "media/posts/2026-04-12/gemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef-w1600.webp",
+      "oldUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef.png",
+      "newUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef-w1600.webp",
+      "oldRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef.png",
+      "newRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef-w1600.webp",
+      "kinds": [
+        "featured"
+      ],
+      "headerContentType": "image/png",
+      "realFormat": "PNG",
+      "originalBytes": 4401489,
+      "originalWidth": 2816,
+      "originalHeight": 1536,
+      "webpBytes": 62306,
+      "webpWidth": 1600,
+      "webpHeight": 873,
+      "savedBytes": 4339183,
+      "savedPercent": 98.6,
+      "references": [
+        {
+          "table": "posts",
+          "column": "featured_image",
+          "rowId": "cmnirj3a80002elu5xi5iwwvx",
+          "postId": "cmnirj3a80002elu5xi5iwwvx",
+          "slug": "tim-hieu-ve-ansible",
+          "locale": "vi",
+          "status": "PUBLISHED",
+          "kind": "featured",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef.png"
+        },
+        {
+          "table": "post_translations",
+          "column": "featured_image",
+          "rowId": "cmnirj3a80002elu5xi5iwwvx",
+          "postId": "cmnirj3a80002elu5xi5iwwvx",
+          "slug": "tim-hieu-ve-ansible",
+          "locale": "en",
+          "status": "PUBLISHED",
+          "kind": "featured",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-12%2Fgemini-generated-image-yc47sdyc47sdyc47-50841bef-b9c1-48c3-9edc-9840789953ef.png"
+        }
+      ]
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/img-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6.png",
+      "newKey": "media/featured-images/2026-04-12/img-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6-w1600.webp",
+      "oldUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6.png",
+      "newUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6-w1600.webp",
+      "oldRelativeUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6.png",
+      "newRelativeUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6-w1600.webp",
+      "kinds": [
+        "featured"
+      ],
+      "headerContentType": "image/png",
+      "realFormat": "JPEG",
+      "originalBytes": 1410338,
+      "originalWidth": 2816,
+      "originalHeight": 1536,
+      "webpBytes": 165466,
+      "webpWidth": 1600,
+      "webpHeight": 873,
+      "savedBytes": 1244872,
+      "savedPercent": 88.3,
+      "references": [
+        {
+          "table": "posts",
+          "column": "featured_image",
+          "rowId": "cmntulqhq000dc7826krfbgde",
+          "postId": "cmntulqhq000dc7826krfbgde",
+          "slug": "tim-hieu-ve-docker",
+          "locale": "vi",
+          "status": "PUBLISHED",
+          "kind": "featured",
+          "rawUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6.png"
+        },
+        {
+          "table": "post_translations",
+          "column": "featured_image",
+          "rowId": "cmntulqhq000dc7826krfbgde",
+          "postId": "cmntulqhq000dc7826krfbgde",
+          "slug": "tim-hieu-ve-docker",
+          "locale": "en",
+          "status": "PUBLISHED",
+          "kind": "featured",
+          "rawUrl": "/api/v1/media/object?key=media%2Ffeatured-images%2F2026-04-12%2Fimg-0599-90b9bfc1-9e90-41bd-b46b-0ee54a5a6eb6.png"
+        }
+      ]
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/bff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7.png",
+      "newKey": "media/posts/2026-04-03/bff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7-w1600.webp",
+      "oldUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7.png",
+      "newUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7-w1600.webp",
+      "oldRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7.png",
+      "newRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7-w1600.webp",
+      "kinds": [
+        "inline"
+      ],
+      "headerContentType": "image/png",
+      "realFormat": "PNG",
+      "originalBytes": 402073,
+      "originalWidth": 970,
+      "originalHeight": 854,
+      "webpBytes": 100028,
+      "webpWidth": 970,
+      "webpHeight": 854,
+      "savedBytes": 302045,
+      "savedPercent": 75.1,
+      "references": [
+        {
+          "table": "posts",
+          "column": "content_html",
+          "rowId": "cmnirj3a80002elu5xi5iwwvx",
+          "postId": "cmnirj3a80002elu5xi5iwwvx",
+          "slug": "tim-hieu-ve-ansible",
+          "locale": "vi",
+          "status": "PUBLISHED",
+          "kind": "inline",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7.png"
+        },
+        {
+          "table": "post_translations",
+          "column": "content_html",
+          "rowId": "cmnirj3a80002elu5xi5iwwvx",
+          "postId": "cmnirj3a80002elu5xi5iwwvx",
+          "slug": "tim-hieu-ve-ansible",
+          "locale": "en",
+          "status": "PUBLISHED",
+          "kind": "inline",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fbff70608-e2bb-4e4f-a36f-c39f8df742c0-799b39f7-ba8b-4f87-b255-0a71bdee37b7.png"
+        }
+      ]
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1.png",
+      "newKey": "media/posts/2026-04-11/image-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1-w1600.webp",
+      "oldUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1.png",
+      "newUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1-w1600.webp",
+      "oldRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1.png",
+      "newRelativeUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1-w1600.webp",
+      "kinds": [
+        "inline"
+      ],
+      "headerContentType": "image/png",
+      "realFormat": "PNG",
+      "originalBytes": 347306,
+      "originalWidth": 1878,
+      "originalHeight": 989,
+      "webpBytes": 57096,
+      "webpWidth": 1600,
+      "webpHeight": 843,
+      "savedBytes": 290210,
+      "savedPercent": 83.6,
+      "references": [
+        {
+          "table": "posts",
+          "column": "content_html",
+          "rowId": "cmntulqhq000dc7826krfbgde",
+          "postId": "cmntulqhq000dc7826krfbgde",
+          "slug": "tim-hieu-ve-docker",
+          "locale": "vi",
+          "status": "PUBLISHED",
+          "kind": "inline",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1.png"
+        },
+        {
+          "table": "post_translations",
+          "column": "content_html",
+          "rowId": "cmntulqhq000dc7826krfbgde",
+          "postId": "cmntulqhq000dc7826krfbgde",
+          "slug": "tim-hieu-ve-docker",
+          "locale": "en",
+          "status": "PUBLISHED",
+          "kind": "inline",
+          "rawUrl": "/api/v1/media/object?key=media%2Fposts%2F2026-04-11%2Fimage-15-3497fca4-ab6f-4bcd-aa84-777ef320c3b1.png"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "oldKey": "media/posts/2026-04-11/image-e5cbe1c2-554c-4be1-a2fc-9fd5e571c5b6.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 41552,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-1-9529c09a-955c-431d-a635-95059c9138a3.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 35323,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-2-502151b5-b404-44ba-bbae-f080eff22de5.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 40473,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-3-9bcdeb3a-cf76-4e4c-b7b1-fe6a8a73f66d.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 50214,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-4-94a7c0c1-e4fc-4144-83b3-0344804dee9a.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 5228,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-5-98d950c8-41be-477a-922f-5cf1bb828872.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 25934,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-6-04d84edf-ea31-4a72-aab3-aa12b273ed64.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 39520,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-7-cbfa10fe-009e-4af4-9c0b-9655141f2851.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 4182,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-8-6b7df172-b245-4471-9417-bb94d178de16.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 6529,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-9-d685d609-b85d-4c26-ba02-3690f4d56dac.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 164224,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-10-acb2a0ea-6c2c-479c-841d-4ca55f40594f.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 17885,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-11-3c5486d0-d14a-4cc8-9413-638983c3801a.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 10375,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-12-a5be67a2-0589-4299-957b-0ede75152759.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 10472,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-13-2f4bff39-504b-4bb0-9868-46824116f77e.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 15532,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-11/image-14-dd24962b-65f5-415f-bd1c-0f0af4a3ecd0.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 95933,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-d7259413-ac68-445d-b0c8-2e8bf97f31c8.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 20804,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-1-db4147ab-a7bf-45bf-96aa-f8f1d2e6df43.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 6252,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-2-4a75d2bc-fd9c-4976-9d97-bdf24c03dd7b.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 45332,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-3-e6d61b06-101d-4915-ac73-6d197c10cb6c.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 12202,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-4-2c797ae3-aef7-431f-b54c-2781d70e6fbb.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 25226,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-5-651bbfc3-3497-49d2-b735-a4eb1606688e.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 48962,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-6-1c7ad86d-52c5-4592-88e3-5f6b51ddddf6.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 5582,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-7-dd14ca79-4a85-4e0c-96a6-3eeb38c873f8.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 12243,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-8-49903c1a-d7b7-42b7-9491-790fff493218.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 44867,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-9-f76a9aec-ebc6-4ee0-a58b-de4807b3b95e.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 11462,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-10-fbc052fb-bc56-47d7-8914-ec5408b42ca0.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 85888,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-11-c4ed7f5c-3e0b-42b1-8310-8efd3b6d2db1.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 26698,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-12-79e8d01c-9d7d-4999-a643-098960ff9df9.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 107468,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-13-d797c291-5ee3-42e0-a16d-7c53c59aec1b.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 68157,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-14-0d351397-1820-452d-b1d9-559436f5628c.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 150013,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-15-9a84326e-7261-41cd-819b-d7df60593698.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 35355,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-16-a20af717-0fdb-4ab5-a94e-071ee641e467.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 8722,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-17-c42cd74d-7a33-40b5-bd99-e811751e0436.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 9375,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-18-671fbba0-a408-46cd-8ee4-398a5316b0a6.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 11769,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-19-05da62e5-d3aa-43c2-bde2-f0e42fc74810.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 51921,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-20-f79a88f0-e81a-4bb6-8f89-2f2ddc6b8fa2.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 125072,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-21-4aeef22d-62e6-44b6-be29-59268eb277f5.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 18465,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-22-ae234fad-57c5-4fa2-8958-ef0f0dd8c054.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 6259,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-23-4db5be99-bc02-495a-9e7d-1a939cae40f3.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 54868,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-24-875bf135-2e15-4335-a506-5217283e1879.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 50214,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-25-3c346111-f415-4e71-8994-c91feccd26ca.png",
+      "kinds": [
+        "inline"
+      ],
+      "originalBytes": 85650,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-11-summary-8bbaaca9-27f3-4584-929b-11496efbdc01.png",
+      "kinds": [
+        "featured",
+        "og"
+      ],
+      "originalBytes": 55442,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-10-alertmanager-12178715-5b5b-4dda-a4da-c85780271e6c.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 59087,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-09-loki-e034c8f8-cf68-4e85-8727-b9509548e16a.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 54893,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-08-app-metrics-4ffbe48b-8c7b-472a-91c8-448c5ad35c41.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 46746,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-07-prometheus-925a1577-d16a-41d3-ba4b-050d0fa000df.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 46264,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-06-argocd-db9ef388-dd2a-4513-81be-56ff16f8a213.png",
+      "kinds": [
+        "featured",
+        "og"
+      ],
+      "originalBytes": 56987,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-05-k3s-deploy-c2d27646-4475-4f64-bf36-58b235e71498.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 41663,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-04-sonarqube-b658b19e-8847-49de-845a-e2bfbbf31832.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 54249,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-03-jenkins-ci-3bd90f2a-eb11-4707-b3dd-1fbc71ad1fa8.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 38015,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-02-dockerize-08c94234-900f-405f-b69d-7e49d658db35.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 49551,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-01-local-github-c20ae603-afae-4edd-a70b-dad06ed5cecd.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 64991,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/featured-images/2026-04-12/thumb-00-overview-454340a1-af28-4ec6-99b4-978416429edf.png",
+      "kinds": [
+        "featured"
+      ],
+      "originalBytes": 64164,
+      "headerContentType": "image/png",
+      "reason": "below-threshold"
+    },
+    {
+      "oldKey": "media/posts/2026-04-03/image-20-f79a88f0-e81a-4bb6-be29-59268eb277f5.png",
+      "fetchUrl": "https://api.dailydevops.blog/api/v1/media/object?key=media%2Fposts%2F2026-04-03%2Fimage-20-f79a88f0-e81a-4bb6-be29-59268eb277f5.png",
+      "error": "HTTP 404"
+    }
+  ]
+}
