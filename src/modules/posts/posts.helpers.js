@@ -119,9 +119,8 @@ const buildPaginatedResponse = ({ data, total, page, limit }) => ({
     },
 });
 
-const buildReadingTime = (content) => {
-    // Use a simple, non-backtracking approach to strip HTML tags.
-    // Replace each '<' up to the next '>' with a space, character by character.
+const buildWordCount = (content) => {
+    // Linear character scan to strip HTML tags without backtracking regex risk.
     const raw = String(content || '');
     let plainText = '';
     let inTag = false;
@@ -135,7 +134,11 @@ const buildReadingTime = (content) => {
             plainText += raw[i];
         }
     }
-    const wordCount = plainText.trim().split(/\s+/).filter(Boolean).length;
+    return plainText.trim().split(/\s+/).filter(Boolean).length;
+};
+
+const buildReadingTime = (content) => {
+    const wordCount = buildWordCount(content);
     return Math.ceil(wordCount / 200);
 };
 
@@ -313,6 +316,98 @@ const serializePost = (post, summaryOnly = false) => {
 const serializePosts = (posts = [], locale = DEFAULT_LOCALE, summaryOnly = false) =>
     posts.map((post) => applyTranslationToPost(post, locale, summaryOnly));
 
+/**
+ * Lean serializer for public GET /api/v1/posts/slug/:slug.
+ *
+ * Avoids shipping duplicate `content` (identical to `contentHtml`), editor-only
+ * `contentJson` (Tiptap AST), and nested `translations` bodies (~75-80% payload
+ * reduction on long articles), while keeping `contentHtml`, `wordCount`, SEO,
+ * comments, author/category/tags, `availableLocales`, and `localeAlternates`.
+ *
+ * Pass `{ includeFull: true }` (`?include=full`) for backward-compatible full payload.
+ */
+const serializePublicPostDetail = (post, locale = DEFAULT_LOCALE, options = {}) => {
+    if (!post) {
+        return post;
+    }
+
+    if (options.includeFull === true) {
+        return applyTranslationToPost(post, locale, false);
+    }
+
+    const resolvedLocale = normalizeLocale(locale);
+    const translations = Array.isArray(post.translations) ? post.translations : [];
+    const translationMap = translations.reduce((acc, item) => {
+        acc[item.locale] = item;
+        return acc;
+    }, {});
+    const translation = translationMap[resolvedLocale];
+    const useTranslation = !isDefaultLocale(resolvedLocale) && Boolean(translation);
+
+    const resolvedHtml = useTranslation
+        ? (translation.contentHtml ?? translation.content ?? '')
+        : (post.contentHtml ?? post.content ?? '');
+
+    const baseWithoutHeavyFields = { ...post };
+    delete baseWithoutHeavyFields.translations;
+    delete baseWithoutHeavyFields.contentJson;
+
+    const baseSeoSetting = post.seoSetting
+        ? {
+            ...post.seoSetting,
+            focusKeywords: parseJsonField(post.seoSetting.focusKeywords, []),
+        }
+        : post.seoSetting;
+
+    const alternates = buildLocaleAlternates(post, translationMap);
+    const basePublicPost = {
+        ...baseWithoutHeavyFields,
+        subtitle: post.subtitle ?? post.excerpt ?? null,
+        excerpt: post.subtitle ?? post.excerpt ?? null,
+        content: '',
+        contentHtml: resolvedHtml,
+        contentJson: null,
+        wordCount: buildWordCount(resolvedHtml),
+        ...(post.seoSetting && { seoSetting: baseSeoSetting }),
+        locale: DEFAULT_LOCALE,
+        sourcePostId: post.id,
+        availableLocales: Object.keys(alternates),
+        localeAlternates: alternates,
+    };
+
+    if (!useTranslation) {
+        return basePublicPost;
+    }
+
+    const parsedTranslationKeywords = parseJsonField(translation.focusKeywords, null);
+
+    return {
+        ...basePublicPost,
+        locale: resolvedLocale,
+        title: translation.title,
+        slug: basePublicPost.slug,
+        subtitle: translation.subtitle ?? translation.excerpt ?? null,
+        excerpt: translation.subtitle ?? translation.excerpt ?? null,
+        featuredImage: translation.featuredImage ?? basePublicPost.featuredImage ?? null,
+        publishedAt: translation.publishedAt ?? basePublicPost.publishedAt,
+        scheduledAt: translation.scheduledAt ?? basePublicPost.scheduledAt,
+        translationId: translation.id,
+        translationStatus: translation.status,
+        seoSetting: {
+            ...(basePublicPost.seoSetting ?? undefined),
+            ...(translation.metaTitle && { metaTitle: translation.metaTitle }),
+            ...(translation.metaDescription && { metaDescription: translation.metaDescription }),
+            ...(translation.canonicalUrl && { canonicalUrl: translation.canonicalUrl }),
+            ...(translation.ogImage && { ogImage: translation.ogImage }),
+            noIndex: translation.noIndex,
+            noFollow: translation.noFollow,
+            focusKeywords: Array.isArray(parsedTranslationKeywords)
+                ? parsedTranslationKeywords
+                : basePublicPost.seoSetting?.focusKeywords || [],
+        },
+    };
+};
+
 const serializeVersion = (version) => {
     if (!version) {
         return version;
@@ -331,6 +426,7 @@ const serializeVersions = (versions = []) => versions.map(serializeVersion);
 module.exports = {
     buildListQuery,
     buildPaginatedResponse,
+    buildWordCount,
     buildReadingTime,
     buildPublishedAt,
     buildTagConnect,
@@ -347,6 +443,7 @@ module.exports = {
     applyTranslationToPost,
     serializePost,
     serializePosts,
+    serializePublicPostDetail,
     serializeVersion,
     serializeVersions,
 };

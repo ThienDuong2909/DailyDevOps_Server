@@ -114,6 +114,7 @@ const queryPostSchema = Joi.object({
     authorId: Joi.string().optional(),
     tagSlug: Joi.string().optional(),
     locale: Joi.string().valid(...PUBLIC_LOCALES).default('vi'),
+    include: Joi.string().valid('full').optional(),
     sortBy: Joi.string().valid('createdAt', 'updatedAt', 'publishedAt', 'viewCount', 'title').default('createdAt'),
     sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
 });
